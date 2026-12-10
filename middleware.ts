@@ -2,6 +2,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+type CookieToSet = {
+  name: string;
+  value: string;
+  options?: any;
+};
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -13,7 +19,7 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet: CookieToSet[]) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
@@ -32,7 +38,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isDashboard = request.nextUrl.pathname.startsWith("/dashboard");
+  const isDashboard =
+    request.nextUrl.pathname.startsWith("/dashboard");
 
   if (isDashboard && !user) {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -40,7 +47,6 @@ export async function middleware(request: NextRequest) {
 
   if (isDashboard && user && !user.email_confirmed_at) {
     await supabase.auth.signOut();
-
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
