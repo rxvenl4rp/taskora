@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -11,35 +11,52 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     setLoading(true);
     setMessage("");
 
-    const supabase = createClient();
+    try {
+      const supabase = createClient();
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (error) {
-      setMessage(error.message);
+      if (error) {
+        if (error.code === "email_not_confirmed") {
+          setMessage("Please confirm your email before logging in.");
+        } else {
+          setMessage(error.message);
+        }
+        return;
+      }
+
+      if (!data.user || !data.user.email_confirmed_at) {
+        await supabase.auth.signOut();
+        setMessage("Please confirm your email before logging in.");
+        return;
+      }
+
+      window.location.href = "/dashboard";
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    window.location.href = "/dashboard";
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-5 text-white">
       <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8">
         <Link href="/" className="text-3xl font-bold text-cyan-400">
-          Sparko
+          Taskora
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold">Welcome back!</h1>
+
         <p className="mt-2 text-slate-400">
           Log in to continue your homework.
         </p>
